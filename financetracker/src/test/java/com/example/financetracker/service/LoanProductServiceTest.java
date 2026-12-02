@@ -1,6 +1,8 @@
 package com.example.financetracker.service;
 
+import com.example.financetracker.dto.CompanyProfileDTO;
 import com.example.financetracker.dto.LoanProductDTO;
+import com.example.financetracker.dto.LoanRecommendationDTO;
 import com.example.financetracker.model.LoanProduct;
 import com.example.financetracker.repository.LoanProductRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -133,5 +135,106 @@ class LoanProductServiceTest {
         assertEquals("Hitel B", eredmeny.get(1).getName());
 
         verify(repository, times(1)).findAll();
+    }
+    private CompanyProfileDTO profile(String ebitda, String existingDebt, String requestedAmount,
+                                      String creditType, int years) {
+        return new CompanyProfileDTO("Teszt Kft.", new BigDecimal("500000000.00"),
+                new BigDecimal(ebitda), new BigDecimal(existingDebt),
+                new BigDecimal(requestedAmount), creditType, years);
+    }
+
+    @Test
+    void testRecommend_RejectedWhenLessThanOneYearInOperation() {
+        // GIVEN
+        CompanyProfileDTO profile = profile("100000000.00", "0.00", "50000000.00", "Forgóeszközhitel", 0);
+
+        // WHEN
+        LoanRecommendationDTO result = service.recommendLoanProducts(profile);
+
+        // THEN
+        assertFalse(result.isEligible(), "1 év alatt nem lehet hitelképes!");
+        assertEquals(0, BigDecimal.ZERO.compareTo(result.getMaxEligibleAmount()));
+        assertTrue(result.getRecommendedProducts().isEmpty());
+        verify(repository, never()).findAll();
+    }
+
+    @Test
+    void testRecommend_RejectedWhenEbitdaIsZero() {
+        // GIVEN
+        CompanyProfileDTO profile = profile("0.00", "0.00", "50000000.00", "Forgóeszközhitel", 3);
+
+        // WHEN
+        LoanRecommendationDTO result = service.recommendLoanProducts(profile);
+
+        // THEN
+        assertFalse(result.isEligible(), "Nulla EBITDA mellett nem lehet hitelképes!");
+        assertTrue(result.getRecommendedProducts().isEmpty());
+        verify(repository, never()).findAll();
+    }
+
+    @Test
+    void testRecommend_RejectedWhenDebtReachesLimit() {
+        // GIVEN: 100 000 000 x 3,5 = 350 000 000, ennyi a meglévő adósság is
+        CompanyProfileDTO profile = profile("100000000.00", "350000000.00", "50000000.00", "Forgóeszközhitel", 3);
+
+        // WHEN
+        LoanRecommendationDTO result = service.recommendLoanProducts(profile);
+
+        // THEN
+        assertFalse(result.isEligible(), "Elfogyott a hitelkeret, el kell utasítani!");
+        assertEquals(0, BigDecimal.ZERO.compareTo(result.getMaxEligibleAmount()));
+        verify(repository, never()).findAll();
+    }
+    @Test
+    void testRecommend_FullAmountApproved() {
+        // GIVEN: keret = 100 000 000 x 3,5 - 50 000 000 = 300 000 000, kért: 200 000 000
+        CompanyProfileDTO profile = profile("100000000.00", "50000000.00", "200000000.00", "Forgóeszközhitel", 3);
+        LoanProduct termek = new LoanProduct("Forgóeszköz termék", new BigDecimal("250000000.00"), "Forgóeszközhitel", LocalDate.now());
+        when(repository.findAll()).thenReturn(Arrays.asList(termek));
+
+        // WHEN
+        LoanRecommendationDTO result = service.recommendLoanProducts(profile);
+
+        // THEN
+        assertTrue(result.isEligible());
+        assertEquals(0, new BigDecimal("200000000.00").compareTo(result.getMaxEligibleAmount()));
+        assertEquals(1, result.getRecommendedProducts().size());
+        assertEquals("Forgóeszköz termék", result.getRecommendedProducts().get(0).getName());
+        assertTrue(result.getDecisionReason().startsWith("Teljes összegben"));
+    }
+
+    @Test
+    void testRecommend_PartialAmountApproved() {
+        // GIVEN: keret = 100 000 000 x 3,5 - 250 000 000 = 100 000 000, kért: 200 000 000
+        CompanyProfileDTO profile = profile("100000000.00", "250000000.00", "200000000.00", "Forgóeszközhitel", 3);
+        LoanProduct termek = new LoanProduct("Forgóeszköz termék", new BigDecimal("250000000.00"), "Forgóeszközhitel", LocalDate.now());
+        when(repository.findAll()).thenReturn(Arrays.asList(termek));
+
+        // WHEN
+        LoanRecommendationDTO result = service.recommendLoanProducts(profile);
+
+        // THEN
+        assertTrue(result.isEligible());
+        assertEquals(0, new BigDecimal("100000000.00").compareTo(result.getMaxEligibleAmount()));
+        assertEquals(1, result.getRecommendedProducts().size());
+        assertTrue(result.getDecisionReason().startsWith("Részlegesen jóváhagyva"));
+    }
+
+    @Test
+    void testRecommend_EligibleButNoMatchingProduct() {
+        // GIVEN: keret = 350 000 000, kért: 200 000 000, de nincs megfelelő hiteltípus vagy elég nagy keret
+        CompanyProfileDTO profile = profile("100000000.00", "0.00", "200000000.00", "Forgóeszközhitel", 3);
+        LoanProduct masikTipus = new LoanProduct("Beruházási termék", new BigDecimal("500000000.00"), "Beruházás", LocalDate.now());
+        LoanProduct kicsiKeret = new LoanProduct("Kis forgóeszköz termék", new BigDecimal("100000000.00"), "Forgóeszközhitel", LocalDate.now());
+        when(repository.findAll()).thenReturn(Arrays.asList(masikTipus, kicsiKeret));
+
+        // WHEN
+        LoanRecommendationDTO result = service.recommendLoanProducts(profile);
+
+        // THEN
+        assertTrue(result.isEligible());
+        assertEquals(0, new BigDecimal("200000000.00").compareTo(result.getMaxEligibleAmount()));
+        assertTrue(result.getRecommendedProducts().isEmpty());
+        assertTrue(result.getDecisionReason().startsWith("A cég hitelképes"));
     }
 }

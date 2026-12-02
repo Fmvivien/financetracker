@@ -1,12 +1,16 @@
 package com.example.financetracker.controller;
 
+import com.example.financetracker.dto.CompanyProfileDTO;
 import com.example.financetracker.dto.LoanProductDTO;
+import com.example.financetracker.dto.LoanRecommendationDTO;
 import com.example.financetracker.service.LoanProductService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -75,5 +79,24 @@ class LoanProductControllerTest {
         assertEquals(1L, mentett.getId());
         assertEquals("Új Corporate Hitel", mentett.getName());
         assertEquals(new BigDecimal("40000000.00"), mentett.getMaxAmount());
+    }
+    @Test
+    void testRecommendProducts_ReturnsOkWithRecommendation() {
+        // GIVEN
+        CompanyProfileDTO profile = new CompanyProfileDTO("Teszt Kft.", new BigDecimal("500000000.00"),
+                new BigDecimal("100000000.00"), new BigDecimal("50000000.00"),
+                new BigDecimal("200000000.00"), "Forgóeszközhitel", 3);
+        LoanRecommendationDTO recommendation = new LoanRecommendationDTO(
+                true, "Teljes összegben előminősítve", new BigDecimal("200000000.00"), List.of());
+        when(service.recommendLoanProducts(profile)).thenReturn(recommendation);
+
+        // WHEN
+        ResponseEntity<LoanRecommendationDTO> response = controller.recommendProducts(profile);
+
+        // THEN
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().isEligible());
+        verify(service, times(1)).recommendLoanProducts(profile);
     }
 }
