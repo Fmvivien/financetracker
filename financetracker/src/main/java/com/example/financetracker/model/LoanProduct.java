@@ -11,11 +11,13 @@ public class LoanProduct {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(nullable = false)
     private String name;
 
-    @Column(precision = 19, scale = 2)
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal maxAmount;
 
+    @Column(nullable = false)
     private String creditType;
     private LocalDate lastUpdated;
 
