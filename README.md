@@ -1,6 +1,6 @@
 # Finance Tracker
 
-A Spring Boot REST API for managing and filtering corporate loan products, built as a hands-on project during my Java backend developer training. It combines my 10 years of corporate banking experience with modern backend development.
+A Spring Boot REST API for managing corporate loan products and calculating loan eligibility, built as a hands-on project during my Java backend developer training. It combines my 10 years of corporate banking experience with modern backend development.
 
 **Tech stack:** Java 21, Spring Boot 3, Spring Data JPA / Hibernate, MySQL, JUnit 5, Mockito, Maven
 
