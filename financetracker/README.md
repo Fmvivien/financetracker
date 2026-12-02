@@ -11,7 +11,7 @@ A Spring Boot-based RESTful backend API designed for the structured management, 
 - **Structured Loan Product Model:** Comprehensive management of financial entities (including credit types, maximum loan amounts, product names, and audit timestamps).
 - **Risk & Product Filtering:** Dynamic data manipulation and server-side filtering via REST endpoints.
 - **Automated Data Initialization:** The system checks the persistence layer upon startup and automatically populates the database with real-world market configurations if empty.
-
+- **Loan Recommendation & Eligibility Evaluation:** Evaluates corporate profiles (`CompanyProfileDTO`) against loan criteria, calculates eligibility, and generates tailored loan recommendations (`LoanRecommendationDTO`) with strict input validation.
 ---
 
 ## 🛠️ Tech Stack
@@ -31,7 +31,7 @@ The project strictly follows the **Layered Architecture** pattern and adheres to
 - **Controller Layer:** Exposes the REST API endpoints and handles incoming client HTTP requests.
 - **Service Layer (Business Logic):** Completely decouples business operations from the controllers, handling calculations and data mutations.
 - **DTO Pattern (Data Transfer Objects):** Implemented to secure internal database entities (`LoanProduct`) and encapsulate API data exposure.
-- **Automated Testing:** Achieved **100% Line Coverage** for key service and controller components using automated Mockito unit tests with the *Given-When-Then* structure.
+- **Automated Testing:** Achieved **100% Line Coverage** across core business logic (`Service` and `Controller` layers) and **84% overall line coverage**, utilizing automated JUnit 5 and Mockito unit/validation tests with the *Given-When-Then* structure.
 - **Security Best Practices:** Sensitive credentials (like database passwords) are externalized using **Environment Variables**, preventing critical leaks into the public repository.
 
 ---
